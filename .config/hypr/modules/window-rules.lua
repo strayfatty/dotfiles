@@ -23,7 +23,7 @@ hl.window_rule({
 hl.window_rule({
   name = "Coding Agent",
   match = {
-    class = "t3code",
+    class = "com.t3tools.T3Code",
   },
 
   workspace = "3",
@@ -55,6 +55,7 @@ hl.window_rule({
 
   workspace = "name:minecraft",
   monitor = "DP-1",
+  center = true,
 })
 
 hl.window_rule({
@@ -97,4 +98,5 @@ hl.window_rule({
   },
 
   workspace = "10",
+  center = true,
 })

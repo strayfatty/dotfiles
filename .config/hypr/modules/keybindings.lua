@@ -21,7 +21,7 @@ hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("~/.config/hypr/scripts/takeScreensho
 hl.bind("ALT + 1", tm.focus.emacs)
 hl.bind("SUPER + ALT + 1", hl.dsp.exec_cmd("~/.config/emacs/bin/doom run --debug-init"))
 hl.bind("ALT + 2", tm.focus.app("google-chrome-stable", { class = "google-chrome" }))
-hl.bind("ALT + 3", tm.focus.app("t3code"))
+hl.bind("ALT + 3", tm.focus.app("t3code", { class = "com.t3tools.T3Code" }))
 hl.bind("ALT + 4", tm.focus.tui("lazygit"))
 hl.bind("ALT + 7", tm.focus.web_app("https://www.amazon.de/-/en/gp/video/storefront", { class = "chrome-www.amazon.de__-_en_gp_video_storefront-Default" }))
 hl.bind("ALT + 8", tm.focus.minecraft)
