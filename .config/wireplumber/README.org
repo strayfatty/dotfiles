@@ -1,0 +1,47 @@
+#+title: WirePlumber audio configuration
+
+[[file:wireplumber.conf.d/goxlr-names.conf][goxlr-names.conf]] gives GoXLR Mini channels fixed internal names. Requires WirePlumber 0.5+.
+
+=.d= holds config fragments, loaded in alphabetical order. Rules match =alsa.id= and =device.profile.name=, then set =node.name=. Display labels stay unchanged. Profile identifiers come from Linux's =alsa-ucm-conf=.
+
+| Channel      | Profile identifier       | Fixed node name    |
+|--------------+--------------------------+--------------------|
+| System       | =HiFi: Speaker: sink=    | =goxlr.system=     |
+| Chat         | =HiFi: Headphones: sink= | =goxlr.chat=       |
+| Game         | =HiFi: Line1: sink=      | =goxlr.game=       |
+| Music        | =HiFi: Line2: sink=      | =goxlr.music=      |
+| Sample       | =HiFi: Line3: sink=      | =goxlr.sample=     |
+| Chat Mic     | =HiFi: Headset: source=  | =goxlr.chat-mic=   |
+| Stream Mix 1 | =HiFi: Line4: source=    | =goxlr.stream-mix= |
+| Sampler      | =HiFi: Line5: source=    | =goxlr.sampler=    |
+
+System's =priority.session = 1400= makes it the preferred fallback. Saved defaults take precedence.
+
+* Apply and inspect
+
+Execute blocks with =C-c C-c= using =ob-shell=. Restarting briefly interrupts audio:
+
+#+begin_src bash :results output
+systemctl --user restart wireplumber
+#+end_src
+
+Once channels reappear, inspect names with =pactl= and =jq=:
+
+#+begin_src bash :results output
+pactl -f json list sinks |
+  jq -r '.[] | [.description, .name] | @tsv'
+pactl -f json list sources |
+  jq -r '.[] | select(.name | endswith(".monitor") | not) | [.description, .name] | @tsv'
+#+end_src
+
+Save System as the default; expect =goxlr.system=:
+
+#+begin_src bash :results output
+set -eu
+pactl set-default-sink goxlr.system
+pactl get-default-sink
+#+end_src
+
+Reselect application outputs in Wiremix after renaming channels to update saved routing.
+
+[[https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/modifying_configuration.html#working-with-fragments][configuration fragments]] and [[https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/alsa.html#rules][ALSA rules]].
