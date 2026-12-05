@@ -43,6 +43,9 @@ packages=(
     # syncthing
     syncthing       # Open Source Continuous Replication / Cluster Synchronization Thing
 
+    # removable media
+    udisks2         # Daemon, tools and libraries to access and manipulate disks, storage devices and technologies
+
     # rust
     rustup          # The Rust toolchain installer
     rust-analyzer   # Rust compiler front-end for IDEs
@@ -75,3 +78,5 @@ if [ ! -d ~/projects/chrome_extensions ]; then
     mkdir -p ~/projects
     git clone https://github.com/strayfatty/chrome_extensions.git ~/projects/chrome_extensions
 fi
+
+ln -sfn "/run/media/$USER" "$HOME/media"

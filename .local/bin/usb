@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: usb [-h|--help]
+
+Interactively list, mount, unmount, and label USB thumb drives.
+Selecting an unmounted drive mounts it via udisksctl.
+Selecting a mounted drive unmounts it via udisksctl.
+Enter 'l' (or 'l <number>') to change a drive's filesystem label.
+EOF
+}
+
+as_root() {
+    if [[ $EUID -eq 0 ]]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+# Emit USB leaf devices as US-delimited fields:
+# path \x1f size \x1f fstype \x1f label \x1f mountpoint \x1f model
+get_usb_devices() {
+    lsblk -J -o NAME,PATH,TYPE,TRAN,SIZE,FSTYPE,LABEL,MOUNTPOINT,MODEL | jq -r '
+        def clean: gsub("[\\t\\r\\n]+"; " ") | gsub("^\\s+|\\s+$"; "");
+        .blockdevices[]
+        | select(.tran == "usb" and .type == "disk")
+        | ((.model // "") | clean) as $model
+        | (
+            if (.children // [] | length) > 0 then
+                [ .children[] | if (.children // [] | length) > 0 then .children[] else . end ]
+            else
+                [ . ]
+            end
+          )[]
+        | [
+            .path,
+            (.size // "-"),
+            (.fstype // ""),
+            ((.label // "") | clean),
+            (.mountpoint // ""),
+            $model
+          ]
+        | join("\u001f")
+    '
+}
+
+require_cmd() {
+    local cmd="$1" pkg="$2"
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "$cmd not found (install $pkg)." >&2
+        return 1
+    fi
+}
+
+label_device() {
+    local path="$1" fstype="$2" label="$3" mp="$4"
+
+    if [[ -n "$mp" ]]; then
+        echo "$path is mounted at $mp. Unmount it first to change its label." >&2
+        return 1
+    fi
+
+    if [[ -z "$fstype" ]]; then
+        echo "$path has no recognized filesystem." >&2
+        return 1
+    fi
+
+    local prompt="New label: "
+    case "$fstype" in
+        vfat|msdos)
+            require_cmd fatlabel dosfstools || return 1
+            prompt="New label (max 11 chars): "
+            ;;
+        ext2|ext3|ext4)
+            require_cmd e2label e2fsprogs || return 1
+            ;;
+        exfat)
+            require_cmd exfatlabel exfatprogs || return 1
+            ;;
+        ntfs|ntfs3)
+            require_cmd ntfslabel ntfs-3g || return 1
+            ;;
+        btrfs)
+            require_cmd btrfs btrfs-progs || return 1
+            ;;
+        *)
+            echo "Labeling $fstype is not supported." >&2
+            return 1
+            ;;
+    esac
+
+    local new_label
+    read -e -i "$label" -r -p "$prompt" new_label || return 0
+    if [[ -z "$new_label" ]]; then
+        echo "Cancelled."
+        return 0
+    fi
+
+    case "$fstype" in
+        vfat|msdos)     as_root fatlabel "$path" "$new_label" ;;
+        ext2|ext3|ext4) as_root e2label "$path" "$new_label" ;;
+        exfat)          as_root exfatlabel "$path" "$new_label" ;;
+        ntfs|ntfs3)     as_root ntfslabel "$path" "$new_label" ;;
+        btrfs)          as_root btrfs filesystem label "$path" "$new_label" ;;
+    esac
+
+    as_root udevadm trigger --action=change "$path" 2>/dev/null || true
+    udevadm settle 2>/dev/null || true
+
+    echo "Labeled $path as '$new_label'"
+}
+
+main() {
+    case "${1:-}" in
+        -h|--help)
+            usage
+            return 0
+            ;;
+        "")
+            ;;
+        *)
+            echo "Unknown option: $1" >&2
+            usage >&2
+            return 1
+            ;;
+    esac
+
+    local devices=()
+    mapfile -t devices < <(get_usb_devices)
+
+    if [[ ${#devices[@]} -eq 0 ]]; then
+        echo "No USB drives found."
+        return 0
+    fi
+
+    local i path size fstype label mp model action
+    {
+        printf '#\tDEVICE\tSIZE\tFSTYPE\tLABEL\tMOUNTPOINT\tMODEL\tACTION\n'
+        for ((i = 0; i < ${#devices[@]}; i++)); do
+            IFS=$'\x1f' read -r path size fstype label mp model <<< "${devices[i]}"
+            if [[ -n "$mp" ]]; then
+                action="unmount"
+            elif [[ -n "$fstype" ]]; then
+                action="mount"
+            else
+                action="-"
+            fi
+            printf '%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+                "$((i + 1))" "$path" "$size" "${fstype:--}" "${label:--}" "${mp:--}" "${model:--}" "$action"
+        done
+    } | column -t -s $'\t'
+
+    echo
+    local count=${#devices[@]}
+    local prompt
+    if ((count == 1)); then
+        prompt="Select drive [1] (l to label, Enter to quit): "
+    else
+        prompt="Select drive [1-$count] (l <N> to label, Enter to quit): "
+    fi
+
+    local choice
+    read -r -p "$prompt" choice || return 0
+    if [[ -z "$choice" || "$choice" == "q" || "$choice" == "Q" ]]; then
+        return 0
+    fi
+
+    local mode="toggle" idx="$choice"
+    if [[ "$choice" =~ ^[lL][[:space:]]*([0-9]*)$ ]]; then
+        mode="label"
+        idx="${BASH_REMATCH[1]}"
+        if [[ -z "$idx" ]]; then
+            if ((count == 1)); then
+                idx=1
+            else
+                read -r -p "Label which drive? [1-$count]: " idx || return 0
+            fi
+        fi
+    fi
+
+    if [[ ! "$idx" =~ ^[0-9]+$ ]] || ((idx < 1 || idx > count)); then
+        echo "Invalid selection." >&2
+        return 1
+    fi
+
+    IFS=$'\x1f' read -r path size fstype label mp model <<< "${devices[idx - 1]}"
+    if [[ "$mode" == "label" ]]; then
+        label_device "$path" "$fstype" "$label" "$mp"
+    elif [[ -n "$mp" ]]; then
+        udisksctl unmount -b "$path"
+    elif [[ -n "$fstype" ]]; then
+        udisksctl mount -b "$path"
+    else
+        echo "$path has no recognized filesystem." >&2
+        return 1
+    fi
+}
+
+main "$@"
