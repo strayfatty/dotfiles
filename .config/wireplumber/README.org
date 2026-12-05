@@ -1,6 +1,6 @@
 #+title: WirePlumber audio configuration
 
-[[file:wireplumber.conf.d/goxlr-names.conf][goxlr-names.conf]] gives GoXLR Mini channels fixed internal names. Requires WirePlumber 0.5+.
+[[file:wireplumber.conf.d/goxlr-names.conf][goxlr-names.conf]] gives GoXLR Mini channels fixed internal names and a 100% fallback playback volume. Requires WirePlumber 0.5.14+ for the per-device volume fallback.
 
 =.d= holds config fragments, loaded in alphabetical order. Rules match =alsa.id= and =device.profile.name=, then set =node.name=. Display labels stay unchanged. Profile identifiers come from Linux's =alsa-ucm-conf=.
 
@@ -16,6 +16,29 @@
 | Sampler      | =HiFi: Line5: source=    | =goxlr.sampler=    |
 
 System's =priority.session = 1400= makes it the preferred fallback. Saved defaults take precedence.
+
+* Volume restoration
+
+WirePlumber saves route volumes by card =device.name=, separately from the channel =node.name= used for application routing. A card name can gain a deduplication suffix such as =.2=. Saved volumes under the original name then no longer match, even though the channels still have their fixed names.
+
+On 2026-09-29, the card appeared as =alsa_card.usb-TC-Helicon_GoXLRMini-00.2=, while saved 100% route volumes belonged to the name without =.2=. All five playback channels had fallen back to WirePlumber's default 40%, or -23.88 dB. A USB reset occurred during startup, but the logs did not establish why the suffix was assigned. Restoring =goxlr.system= to 100% resolved quiet playback in the browser and FFXIV.
+
+The first rule matches the GoXLR card with or without a numeric suffix and sets =device.routes.default-sink-volume = 1.0=. If no saved route volume matches, playback starts at 100% so the GoXLR hardware faders control the level. Other sound cards keep their own defaults. This rule does not change the card name or force the volume on every startup. A previously saved lower volume still takes precedence.
+
+The fallback applies after WirePlumber restarts or at the next login. To inspect the current playback channels:
+
+#+begin_src bash :results output
+pactl -f json list sinks |
+  jq -r '.[] | select(.name | startswith("goxlr.")) | [.name, .volume["front-left"].value_percent, .volume["front-left"].db] | @tsv'
+#+end_src
+
+If System has a saved low volume, lower the speaker knob before restoring it. Going from 40% to 100% removes nearly 24 dB of attenuation:
+
+#+begin_src bash :results output
+pactl set-sink-volume goxlr.system 100%
+#+end_src
+
+See [[https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/settings.html#device-routes-default-sink-volume][WirePlumber's default route volume setting]].
 
 * Apply and inspect
 
