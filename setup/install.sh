@@ -9,6 +9,7 @@ packages=(
     lazygit         # Simple terminal UI for git commands
     git-delta       # Syntax-highlighting pager for git and diff output
     emacs           # The extensible, customizable, self-documenting real-time display editor
+    pandoc-cli      # Conversion between documentation formats
     ripgrep         # A search tool that combines the usability of ag with the raw speed of grep
     fd              # Simple, fast and user-friendly alternative to find
     jq              # Command-line JSON processor
@@ -22,6 +23,7 @@ packages=(
     flatpak         # Linux application sandboxing and distribution framework (formerly xdg-app)
     libnotify       # Library for sending desktop notifications
     swaync          # A simple GTK based notification daemon for Sway
+    github-cli      # The GitHub CLI
 
     nvtop           # GPUs process monitoring for AMD, Intel and NVIDIA
 
@@ -51,7 +53,7 @@ packages=(
     rust-analyzer   # Rust compiler front-end for IDEs
 
     # odin
-    odin            # Data-oriented programming language
+    #odin            # Data-oriented programming language
     ols             # Language server for Odin
 
     # local llms
