@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.components
-import qs.config
 import qs.services
 
 HoverItem {
@@ -8,10 +9,8 @@ HoverItem {
 
     implicitWidth: label.implicitWidth + 30
 
-    Rectangle {
+    Pill {
         anchors.fill: parent
-        color: Theme.background
-        radius: height / 2
     }
 
     HoverText {

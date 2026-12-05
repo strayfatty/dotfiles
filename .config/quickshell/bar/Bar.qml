@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import qs.bar.modules
 import qs.config
-import qs.widgets
+import qs.wifi
 
 Variants {
     model: Quickshell.screens
@@ -12,8 +12,12 @@ Variants {
     PanelWindow { // qmllint disable uncreatable-type
         id: panel
 
-        property bool drawerOpen: false
+        property string activeDrawer: ""
         required property var modelData
+
+        function toggleDrawer(name: string): void {
+            activeDrawer = activeDrawer === name ? "" : name;
+        }
 
         color: "transparent"
         implicitHeight: Theme.panelHeight
@@ -32,8 +36,9 @@ Variants {
 
         // qmllint enable
 
-        ClockWidget {
-            id: clockWidget
+        Clock {
+            id: clock
+
             anchors {
                 bottom: parent.bottom
                 left: parent.left
@@ -45,7 +50,7 @@ Variants {
         SubmapIndicator {
             anchors {
                 bottom: parent.bottom
-                left: clockWidget.right
+                left: clock.right
                 leftMargin: 10
                 top: parent.top
             }
@@ -57,57 +62,22 @@ Variants {
             screen: panel.screen
         }
 
-        PanelWindow { // qmllint disable uncreatable-type
-            id: drawerWindow
-
-            property real reveal: panel.drawerOpen ? 1 : 0
-
-            color: "transparent"
-            exclusiveZone: 0
-            implicitWidth: 360
-            screen: panel.screen
-            visible: panel.drawerOpen || reveal > 0
-
-            // qmllint enable
-
-            Behavior on reveal {
-                NumberAnimation {
-                    duration: Theme.animationDuration
-                    easing.bezierCurve: [0.5, 0.5, 0.75, 1, 1, 1]
-                    easing.type: Easing.BezierSpline
-                }
-            }
+        Wifi {
+            onClicked: panel.toggleDrawer("wifi")
 
             anchors {
-                bottom: true
-                left: true
-                top: true
+                bottom: parent.bottom
+                right: parent.right
+                rightMargin: 5
+                top: parent.top
             }
+        }
 
-            // qmllint disable
-            margins {
-                bottom: 4
-                left: 4
-                top: 4
-            }
+        WifiDrawer {
+            open: panel.activeDrawer === "wifi"
+            screen: panel.screen
 
-            Rectangle {
-                color: Theme.background
-                radius: 16
-                width: parent.width
-                x: (drawerWindow.reveal - 1) * width
-
-                anchors {
-                    bottom: parent.bottom
-                    top: parent.top
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    onClicked: panel.drawerOpen = false
-                }
-            }
+            onCloseRequested: panel.activeDrawer = ""
         }
     }
 }

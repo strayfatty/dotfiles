@@ -33,13 +33,6 @@ if [[ $PATH != *"$HOME/.cargo/bin"* ]]; then
     export PATH="$HOME/.cargo/bin:$PATH"
 fi
 
-# pnpm
-export PNPM_HOME="/home/mclee/.local/share/pnpm"
-case ":$PATH:" in
-    *":$PNPM_HOME:"*) ;;
-    *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.bun/bin:$PATH"
 
@@ -48,3 +41,10 @@ export PATH="$HOME/.opencode/bin:$PATH"
 
 # Vite+ bin (https://viteplus.dev)
 . "$HOME/.vite-plus/env"
+
+# pnpm
+export PNPM_HOME="/home/mclee/.local/share/pnpm"
+case ":$PATH:" in
+    *":$PNPM_HOME:"*) ;;
+    *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
