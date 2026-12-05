@@ -20,6 +20,18 @@
 ;; (setq doom-theme 'catppuccin)
 
 (setq doom-font (font-spec :family "Hack Nerd Font Mono" :size 18))
+;; (setq doom-font (font-spec :family "HackGen Console NF" :size 18))
+
+(add-hook! 'after-setting-font-hook
+  (dolist (charset '(han kana cjk-misc))
+    (set-fontset-font t charset (font-spec :family "HackGen Console NF"))))
+(setq face-font-rescale-alist '(("HackGen Console NF" . 1.2)))
+
+;; Kanji/kana from Noto CJK, enlarged to exactly 2 Hack columns
+;; (add-hook! 'after-setting-font-hook
+;;   (dolist (charset '(han kana cjk-misc))
+;;     (set-fontset-font t charset (font-spec :family "Noto Sans Mono CJK JP"))))
+;; (setq face-font-rescale-alist '(("Noto Sans Mono CJK JP" . 1.24)))
 
 (setq-default frame-title-format
               '((:eval (projectile-project-name)) " - %b"))

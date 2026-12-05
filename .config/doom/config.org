@@ -43,6 +43,14 @@ They all accept either a font-spec, font string ("Input Mono-12"), or xlfd font 
 #+BEGIN_SRC emacs-lisp
 (setq doom-font (font-spec :family "Hack Nerd Font Mono" :size 18))
 #+END_SRC
+** Font CJK
+Use "HackGen Console NF" for CJK at exactly twice the width of latin characters.
+#+begin_src emacs-lisp
+(add-hook! 'after-setting-font-hook
+  (dolist (charset '(han kana cjk-misc))
+    (set-fontset-font t charset (font-spec :family "HackGen Console NF"))))
+(setq face-font-rescale-alist '(("HackGen Console NF" . 1.2)))
+#+end_src
 ** Title
 Include project and file/buffer name in the title
 #+begin_src emacs-lisp
