@@ -5,6 +5,7 @@ import Quickshell
 import qs.bar.modules
 import qs.config
 import qs.power
+import qs.services
 import qs.wifi
 
 Variants {
@@ -78,14 +79,22 @@ Variants {
             Wifi {
                 height: rightModules.height
 
-                onClicked: panel.toggleDrawer("wifi")
+                onClicked: {
+                    if (!PowerService.busy)
+                        panel.toggleDrawer("wifi");
+                }
             }
 
             Power {
-                active: panel.activeDrawer === "power"
+                active: panel.activeDrawer === "power" || PowerService.busy
                 height: rightModules.height
 
-                onClicked: panel.toggleDrawer("power")
+                onClicked: {
+                    if (PowerService.busy)
+                        panel.activeDrawer = "power";
+                    else
+                        panel.toggleDrawer("power");
+                }
             }
         }
 

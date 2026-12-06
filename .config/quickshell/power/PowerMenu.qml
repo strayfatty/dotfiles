@@ -20,13 +20,14 @@ PanelWindow { // qmllint disable uncreatable-type
 
     function executeAction(actionId: string): void {
         pendingActionId = "";
-        closeRequested();
+        if (actionId === "lock" || actionId === "suspend")
+            closeRequested();
         PowerService.runAction(actionId);
     }
 
     color: "transparent"
     exclusiveZone: 0
-    focusable: open
+    focusable: open && !PowerService.busy
     implicitHeight: popoverSurface.implicitHeight + 10
     implicitWidth: 236
     visible: open || reveal > 0
@@ -58,10 +59,19 @@ PanelWindow { // qmllint disable uncreatable-type
     // qmllint enable
 
     HyprlandFocusGrab {
-        active: root.open
+        active: root.open && !PowerService.busy
         windows: root.parentWindow !== null ? [root, root.parentWindow] : [root]
 
         onCleared: root.closeRequested()
+    }
+
+    Connections {
+        function onBusyChanged(): void {
+            if (!PowerService.busy && root.open)
+                root.closeRequested();
+        }
+
+        target: PowerService
     }
 
     Surface {
@@ -69,7 +79,7 @@ PanelWindow { // qmllint disable uncreatable-type
 
         border.color: Theme.inactive
         border.width: 1
-        implicitHeight: actionList.implicitHeight + 16
+        implicitHeight: (PowerService.busy ? closingView.implicitHeight : actionList.implicitHeight) + 16
         opacity: root.reveal
         radius: 16
         width: parent.width
@@ -83,6 +93,7 @@ PanelWindow { // qmllint disable uncreatable-type
             anchors.right: parent.right
             anchors.top: parent.top
             spacing: 4
+            visible: !PowerService.busy
 
             PowerActionRow {
                 Layout.fillWidth: true
@@ -161,10 +172,22 @@ PanelWindow { // qmllint disable uncreatable-type
                 onTriggered: root.executeAction(actionId)
             }
         }
+
+        PowerClosingView {
+            id: closingView
+
+            anchors.left: parent.left
+            anchors.margins: 8
+            anchors.right: parent.right
+            anchors.top: parent.top
+            visible: PowerService.busy
+
+            onCancelled: root.closeRequested()
+        }
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "Escape"
 
         onActivated: {
@@ -176,49 +199,49 @@ PanelWindow { // qmllint disable uncreatable-type
     }
 
     Shortcut {
-        enabled: root.open && root.pendingActionId !== ""
+        enabled: root.open && !PowerService.busy && root.pendingActionId !== ""
         sequence: "Return"
 
         onActivated: root.executeAction(root.pendingActionId)
     }
 
     Shortcut {
-        enabled: root.open && root.pendingActionId !== ""
+        enabled: root.open && !PowerService.busy && root.pendingActionId !== ""
         sequence: "Enter"
 
         onActivated: root.executeAction(root.pendingActionId)
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "L"
 
         onActivated: root.executeAction("lock")
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "S"
 
         onActivated: root.pendingActionId = "suspend"
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "E"
 
         onActivated: root.pendingActionId = "logout"
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "R"
 
         onActivated: root.pendingActionId = "reboot"
     }
 
     Shortcut {
-        enabled: root.open
+        enabled: root.open && !PowerService.busy
         sequence: "P"
 
         onActivated: root.pendingActionId = "shutdown"
