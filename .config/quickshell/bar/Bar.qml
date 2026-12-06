@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import qs.bar.modules
 import qs.config
+import qs.power
 import qs.wifi
 
 Variants {
@@ -62,8 +63,10 @@ Variants {
             screen: panel.screen
         }
 
-        Wifi {
-            onClicked: panel.toggleDrawer("wifi")
+        Row {
+            id: rightModules
+
+            spacing: 6
 
             anchors {
                 bottom: parent.bottom
@@ -71,10 +74,31 @@ Variants {
                 rightMargin: 5
                 top: parent.top
             }
+
+            Wifi {
+                height: rightModules.height
+
+                onClicked: panel.toggleDrawer("wifi")
+            }
+
+            Power {
+                active: panel.activeDrawer === "power"
+                height: rightModules.height
+
+                onClicked: panel.toggleDrawer("power")
+            }
         }
 
         WifiDrawer {
             open: panel.activeDrawer === "wifi"
+            screen: panel.screen
+
+            onCloseRequested: panel.activeDrawer = ""
+        }
+
+        PowerMenu {
+            open: panel.activeDrawer === "power"
+            parentWindow: panel
             screen: panel.screen
 
             onCloseRequested: panel.activeDrawer = ""
